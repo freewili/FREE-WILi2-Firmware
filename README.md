@@ -7,6 +7,21 @@ GitHub pre-releases. Both channels use the same package format.
 
 ## Release notes
 
+### v12-preview.1 - Apps on both CPUs, peer streams and menu API fixes
+
+Preview build of Main and Display with embedded version **v12** and wifiCPU
+**v11**, all from one source revision. **It needs FreeWili GUI newer than
+0.4.5**: wifiCPU v11 uses a new flash layout that older updaters refuse. An
+app can now run on the Display CPU and the ESP32-C5 together: its UF2 carries
+an ESP32 half that Main writes to a spare slot, starts with the app, and
+retires when the app ends, leaving the stock ESP32 firmware untouched. Main
+routes OneWili peer-stream datagrams between its clients, CAN FD gains list
+streaming, and the 125 kHz RFID reader gains tag emulation and range. Main no
+longer locks up at power-on on some boards. Many menu commands were corrected
+so the OneWili bindings carry their arguments and results; OneWili commands
+703-713 are new. See [full notes](releases/v12-preview.1/README.md). Select
+**Preview** and **Refresh** in the updater.
+
 ### v11-preview.1 - FPGA designs, ZoomIO FIFOs and Power Cycle Reboot
 
 Preview build of Main and Display with embedded version **v11**; wifiCPU is
