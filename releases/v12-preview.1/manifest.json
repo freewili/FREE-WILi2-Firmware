@@ -1,0 +1,36 @@
+{
+  "schema": 2,
+  "product": "FREE-WILi2",
+  "release": "v12-preview.1",
+  "title": "v12-preview.1 - Apps on both CPUs, peer streams and menu API fixes",
+  "files": [
+    {
+      "component": "main",
+      "version": "v12",
+      "file": "firmware/FW2Main-v12.uf2",
+      "size": 3899392,
+      "sha256": "af4e1277ec6515f40533bc56d14ec50a96fd4e12fa34b85bd71bc4403a4fde2d"
+    },
+    {
+      "component": "display",
+      "version": "v12",
+      "file": "firmware/FW2Display-v12.uf2",
+      "size": 14530560,
+      "sha256": "7b597a3443c9cebb3d683d056204f0b65f9d43921dea8c1a9ece60b4f350641f"
+    },
+    {
+      "component": "wifiCPU",
+      "version": "v11",
+      "file": "wifiCPU/wifiCPU-v11-merged.bin",
+      "size": 2187264,
+      "sha256": "59c08a26c4e5344bf81e034abacfddc9dce254b5c60b7539900a9fdc61a2f4cd"
+    },
+    {
+      "component": "wifiCPU-flasher-args",
+      "version": "v11",
+      "file": "wifiCPU/flasher_args.json",
+      "size": 398,
+      "sha256": "09dff60e001079ad175ccd1321bdc37c73fde5382857ee4cf7b74e98ecca8f1d"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+    "flash_settings": {
+        "flash_mode": "dio",
+        "flash_size": "8MB",
+        "flash_freq": "80m"
+    },
+    "flash_files": {
+        "0x2000": "bootloader.bin",
+        "0x8000": "partition-table.bin",
+        "0x10000": "wifiCPU.bin",
+        "0x210000": "storage.bin",
+        "0x214000": "ota_data_initial.bin"
+    },
+    "extra_esptool_args": {
+        "chip": "esp32c5"
+    }
+}

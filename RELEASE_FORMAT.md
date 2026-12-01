@@ -74,9 +74,26 @@ SHA-256 digests, ESP-IDF identity and partition-table MD5, then splits the image
 | Partition table | `0x8000` | 4 KiB |
 | Application | `0x10000` | 2 MiB factory partition |
 | Storage | `0x210000` | 16 KiB |
+| Boot selection (app-slot layout only) | `0x214000` | 8 KiB, blank |
 
 NVS (`0x9000..0xefff`) and PHY (`0xf000..0xffff`) are never programmed.
-Other layouts require a new installer implementation; do not silently reinterpret
+
+The image comes in two layouts, told apart by size:
+
+* **Factory layout** (wifiCPU v10 and earlier): `0x214000` bytes, ending after
+  storage. Four partitions and four programmed regions.
+* **App-slot layout** (wifiCPU v11 and later): `0x216000` bytes, ending after
+  the boot selection. The partition table has four more entries: the boot
+  selection (`0x214000`, 8 KiB), settings for custom apps (`0x216000`,
+  24 KiB), and two app slots (`0x220000` and `0x510000`, 3008 KiB each) that
+  hold the ESP32 half of an app. The image carries the boot selection blank,
+  so an update returns the ESP32 to the stock firmware; it is the fifth
+  programmed region. The app slots and their settings lie beyond the image
+  and are never programmed by an update.
+
+The app-slot layout needs FreeWili GUI newer than 0.4.5; older updaters
+reject it as an unsupported layout before programming anything. Other
+layouts require a new installer implementation; do not silently reinterpret
 them. `flasher_args.json` describes the split-image offsets and names; these
 split files are not additional ZIP members. The GUI creates them in memory.
 The historical embedded ESP-IDF project identity `bottlenose` remains valid;
@@ -101,7 +118,8 @@ silently during the operation.
 The updater installs Main, Display and wifiCPU. wifiCPU needs Main v08 or newer
 and an RP SD card owned by Main. Main is updated first when included. Each
 wifiCPU region must pass flash MD5 read-back; success also requires the current
-update token, four verified regions, and an acknowledged reset. A stale result,
+update token, every region that was sent verified (four, or five with the
+boot selection), and an acknowledged reset. A stale result,
 write/verify failure, or missing acknowledgement is never success. Local UF2 and
 wifiCPU merged BIN files are supported independently of release packages.
 

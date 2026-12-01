@@ -92,5 +92,44 @@ class PackageTests(unittest.TestCase):
             validate(self.folder)
 
 
+class AppSlotLayoutTests(unittest.TestCase):
+    """wifiCPU v11 and later: 0x216000 bytes, eight partitions, a blank boot selection."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.folder = Path(self.temp.name) / 'v12-preview.1'
+        shutil.copytree(Path(__file__).resolve().parents[1] / 'releases/v12-preview.1', self.folder)
+
+    def corrupt(self, offset):
+        path = self.folder / 'manifest.json'
+        manifest = json.loads(path.read_text())
+        entry = manifest['files'][2]
+        image = self.folder / entry['file']
+        data = bytearray(image.read_bytes()); data[offset] ^= 1
+        image.write_bytes(data)
+        entry['sha256'] = hashlib.sha256(data).hexdigest()
+        path.write_text(json.dumps(manifest))
+
+    def test_complete_package(self):
+        self.assertEqual((self.folder / 'wifiCPU/wifiCPU-v11-merged.bin').stat().st_size, 0x216000)
+        self.assertEqual(len(validate(self.folder)[1]), 6)
+
+    def test_boot_selection_must_be_blank(self):
+        self.corrupt(0x214000)
+        with self.assertRaisesRegex(ValueError, 'custom app'):
+            validate(self.folder)
+
+    def test_app_slot_entry(self):
+        self.corrupt(0x80c4)  # offset of the first app slot
+        with self.assertRaisesRegex(ValueError, 'partition layout'):
+            validate(self.folder)
+
+    def test_partition_checksum_covers_all_eight_entries(self):
+        self.corrupt(0x8110)
+        with self.assertRaisesRegex(ValueError, 'partition checksum'):
+            validate(self.folder)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -29,17 +29,33 @@ def uf2_version(data, component):
     return 'v' + versions.pop().decode('ascii')
 
 
+# The merged wifiCPU image comes in two layouts. Up to wifiCPU v10 it ends after
+# storage: 0x214000 bytes, four partitions. From v11 it adds the boot selection
+# and the custom app slots: the image ends after the boot selection (0x216000
+# bytes), which must be blank so that an update returns the ESP32 to the stock
+# firmware. The app slots and their settings lie beyond the image.
+WIFI_LEGACY_SIZE = 0x214000
+WIFI_SLOT_SIZE = 0x216000
+WIFI_SELECTION = 0x214000
+WIFI_PARTITIONS = [(1, 2, 0x9000, 0x6000), (1, 1, 0xf000, 0x1000),
+                   (0, 0, 0x10000, 0x200000), (1, 0x82, 0x210000, 0x4000),
+                   (1, 0, 0x214000, 0x2000), (1, 2, 0x216000, 0x6000),
+                   (0, 0x10, 0x220000, 0x2f0000), (0, 0x11, 0x510000, 0x2f0000)]
+
+
 def wifi_version(data):
-    if len(data) != 0x214000:
+    if len(data) not in (WIFI_LEGACY_SIZE, WIFI_SLOT_SIZE):
         raise ValueError('Unsupported wifiCPU merged image layout')
-    expected = [(1, 2, 0x9000, 0x6000), (1, 1, 0xf000, 0x1000),
-                (0, 0, 0x10000, 0x200000), (1, 0x82, 0x210000, 0x4000)]
+    expected = WIFI_PARTITIONS if len(data) == WIFI_SLOT_SIZE else WIFI_PARTITIONS[:4]
     for index, entry in enumerate(expected):
         magic, kind, subtype, offset, size, label, flags = struct.unpack_from('<HBBII16sI', data, 0x8000 + 32 * index)
         if magic != 0x50aa or (kind, subtype, offset, size) != entry or flags:
             raise ValueError('Incompatible wifiCPU partition layout')
-    if data[0x8080:0x8082] != b'\xeb\xeb' or hashlib.md5(data[0x8000:0x8080]).digest() != data[0x8090:0x80a0] or any(c != 255 for c in data[0x80a0:0x9000]):
+    end = 0x8000 + 32 * len(expected)
+    if data[end:end + 2] != b'\xeb\xeb' or hashlib.md5(data[0x8000:end]).digest() != data[end + 16:end + 32] or any(c != 255 for c in data[end + 32:0x9000]):
         raise ValueError('Invalid wifiCPU partition checksum')
+    if any(c != 255 for c in data[WIFI_SELECTION:]):
+        raise ValueError('wifiCPU image selects a custom app instead of the stock firmware')
     for start, limit in [(0x2000, 0x8000), (0x10000, 0x210000)]:
         if data[start] != 0xe9 or not 1 <= data[start + 1] <= 16 or struct.unpack_from('<H', data, start + 12)[0] != 23 or data[start + 23] != 1:
             raise ValueError('Expected ESP32-C5 wifiCPU image with SHA-256')
